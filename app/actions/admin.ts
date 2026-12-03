@@ -91,10 +91,37 @@ export async function saveCar(_p: FormState, form: FormData): Promise<FormState>
 export async function saveCarType(_p: FormState, form: FormData): Promise<FormState> {
   const { supabase } = await adminOrThrow();
   const id = s(form, "id");
-  const row = { name: s(form, "name"), description: s(form, "description") || null, sort_order: Number(s(form, "sort_order") || 0) };
-  if (!row.name) return { error: "Name is required." };
-  const { error } = id ? await supabase.from("car_types").update(row).eq("id", id) : await supabase.from("car_types").insert(row);
+  const name = s(form, "name");
+  if (!name) return { error: "Name is required." };
+  let error;
+  if (id) {
+    ({ error } = await supabase.from("car_types").update({ name }).eq("id", id));
+  } else {
+    // New types go to the bottom of the list.
+    const { data: last } = await supabase.from("car_types").select("sort_order").order("sort_order", { ascending: false }).limit(1).maybeSingle();
+    ({ error } = await supabase.from("car_types").insert({ name, sort_order: (last?.sort_order ?? 0) + 1 }));
+  }
   if (error) return { error: error.code === "23505" ? "That type already exists." : error.message };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+/** Swap a type with its neighbour, renumbering 1..n so ties never stick. */
+export async function moveCarType(id: string, direction: "up" | "down"): Promise<FormState> {
+  const { supabase } = await adminOrThrow();
+  const { data, error } = await supabase.from("car_types").select("id, sort_order").order("sort_order").order("name");
+  if (error) return { error: error.message };
+  const ids = (data ?? []).map((r) => r.id as string);
+  const i = ids.indexOf(id);
+  const j = direction === "up" ? i - 1 : i + 1;
+  if (i < 0 || j < 0 || j >= ids.length) return { ok: true };
+  [ids[i], ids[j]] = [ids[j], ids[i]];
+
+  const current = new Map((data ?? []).map((r) => [r.id as string, r.sort_order as number]));
+  const changed = ids.map((tid, k) => ({ tid, order: k + 1 })).filter(({ tid, order }) => current.get(tid) !== order);
+  const results = await Promise.all(changed.map(({ tid, order }) => supabase.from("car_types").update({ sort_order: order }).eq("id", tid)));
+  const failed = results.find((r) => r.error);
+  if (failed?.error) return { error: failed.error.message };
   revalidatePath("/", "layout");
   return { ok: true };
 }

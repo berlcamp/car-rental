@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ChevronRight, Plus } from "lucide-react";
 
 import { AdminScreen } from "@/components/admin/admin-screen";
-import { CarTypeForm } from "@/components/admin/car-type-form";
+import { CarTypeList } from "@/components/admin/car-type-form";
 import { CarArt } from "@/components/ui/car-art";
 import { SectionTitle } from "@/components/ui/screen";
 import { card, heroPill } from "@/components/ui/styles";
@@ -20,6 +20,8 @@ export default async function CarsAdminPage() {
     (a, b) => (a.car_types?.sort_order ?? 0) - (b.car_types?.sort_order ?? 0) || a.daily_rate - b.daily_rate,
   );
   const active = list.filter((c) => c.is_active).length;
+  const counts: Record<string, number> = {};
+  for (const c of list) counts[c.car_type_id] = (counts[c.car_type_id] ?? 0) + 1;
 
   return (
     <AdminScreen
@@ -53,11 +55,7 @@ export default async function CarsAdminPage() {
       </ul>
 
       <SectionTitle>Car types</SectionTitle>
-      <div className={cn(card, "divide-y divide-slate-100 md:max-w-xl")}>
-        {((types ?? []) as CarType[]).map((t) => <CarTypeForm key={t.id} type={t} />)}
-        <CarTypeForm />
-      </div>
-      <p className="px-1 text-xs text-slate-500">The number sets the order types appear in. Each car has its own daily rate.</p>
+      <CarTypeList types={(types ?? []) as CarType[]} counts={counts} />
     </AdminScreen>
   );
 }
