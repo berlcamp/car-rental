@@ -48,7 +48,7 @@ export function BookForm({
           <label htmlFor="notes" className={label}>
             Notes <span className="font-normal text-slate-400">(optional)</span>
           </label>
-          <textarea id="notes" name="notes" rows={3} defaultValue={v.notes} className={textarea} placeholder="Pickup address, with driver, child seat…" />
+          <textarea id="notes" name="notes" rows={3} defaultValue={v.notes} className={textarea} placeholder="Pickup address, child seat…" />
         </div>
       </div>
 
