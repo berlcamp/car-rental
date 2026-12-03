@@ -1,15 +1,16 @@
+import { Suspense } from "react";
 import { LogOut } from "lucide-react";
 import { signOut } from "@/app/actions/admin";
 import { AdminPills } from "@/components/admin/nav";
 import { TopBar } from "@/components/ui/screen";
 import { heroIconButton } from "@/components/ui/styles";
-import { createClient } from "@/lib/supabase/server";
+import { pendingCount } from "@/lib/admin";
 
 /**
  * Admin screens wear the customer look — blue hero, pale sheet — with nav in
  * the hero on a laptop and a bottom tab bar on a phone (in the layout).
  */
-export async function AdminScreen({
+export function AdminScreen({
   title,
   backHref,
   action,
@@ -22,16 +23,15 @@ export async function AdminScreen({
   hero?: React.ReactNode;
   children: React.ReactNode;
 }) {
-  const supabase = await createClient();
-  const { count } = await supabase.from("bookings").select("id", { count: "exact", head: true }).eq("status", "for_verification");
-
   return (
     <div className="screen-page min-h-svh">
       <div className="mx-auto flex min-h-svh w-full max-w-md flex-col md:min-h-0 md:max-w-6xl md:px-8 md:pb-12 md:pt-5">
         <header className="brand-gradient screen-hero px-5 pb-12 pt-[max(env(safe-area-inset-top),0.75rem)] text-white md:px-2 md:pb-6">
           <div className="hidden h-14 items-center justify-between gap-4 md:flex">
             <p className="text-sm font-bold tracking-tight">Admin · Ozamiz Car Rental</p>
-            <AdminPills badge={count ?? 0} />
+            <Suspense fallback={<AdminPills />}>
+              <PillsWithBadge />
+            </Suspense>
             <form action={signOut}>
               <button type="submit" aria-label="Sign out" className={heroIconButton}>
                 <LogOut className="size-5" />
@@ -60,4 +60,9 @@ export async function AdminScreen({
       </div>
     </div>
   );
+}
+
+/** The pending badge streams in on its own, so it never holds up the page. */
+async function PillsWithBadge() {
+  return <AdminPills badge={await pendingCount()} />;
 }

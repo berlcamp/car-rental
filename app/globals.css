@@ -116,3 +116,17 @@ input[type="time"]::-webkit-calendar-picker-indicator {
   dialog.bottom-sheet[open],
   dialog.bottom-sheet::backdrop { animation: none; }
 }
+
+/* Skeleton placeholders: a soft sweep of light across slate. */
+@keyframes skeleton-sweep {
+  from { background-position: 150% 0; }
+  to { background-position: -50% 0; }
+}
+.skeleton {
+  background: linear-gradient(90deg, rgb(226 232 240) 0%, rgb(241 245 249) 40%, rgb(226 232 240) 80%) rgb(226 232 240);
+  background-size: 200% 100%;
+  animation: skeleton-sweep 1.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: none; }
+}

@@ -4,13 +4,13 @@ import { signOut } from "@/app/actions/admin";
 import { AdminTabBar } from "@/components/admin/nav";
 import { EmptyState, Screen, TopBar } from "@/components/ui/screen";
 import { buttonSm } from "@/components/ui/styles";
-import { requireAdmin } from "@/lib/admin";
+import { pendingCount, requireAdmin } from "@/lib/admin";
 
 export const metadata: Metadata = { title: { default: "Admin", template: "%s · Admin" }, robots: { index: false } };
 export const dynamic = "force-dynamic";
 
 export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
-  const { isAdmin, user, supabase } = await requireAdmin();
+  const { isAdmin, user } = await requireAdmin();
 
   if (!isAdmin) {
     return (
@@ -24,18 +24,18 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
             </form>
           }
         >
-          {user.email} is signed in but isn&apos;t an admin of this car rental.
+          {user.email ?? "This account"} is signed in but isn&apos;t an admin of this car rental.
         </EmptyState>
       </Screen>
     );
   }
 
-  const { count } = await supabase.from("bookings").select("id", { count: "exact", head: true }).eq("status", "for_verification");
+  const count = await pendingCount();
 
   return (
     <>
       {children}
-      <AdminTabBar badge={count ?? 0} />
+      <AdminTabBar badge={count} />
     </>
   );
 }
