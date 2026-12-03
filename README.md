@@ -1,36 +1,46 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Ozamiz Car Rental
 
-## Getting Started
+Booking and reservation system: Next.js 16 (App Router) + Supabase, deployable on Vercel.
 
-First, run the development server:
+## Customer flow
+1. **Home (`/`)**: origin is fixed to Ozamiz City. The customer picks a destination, pickup and return dates, and a pickup time. The return date moves forward automatically to meet the destination's minimum days.
+2. **Available cars (`/cars`)**: only cars with no overlapping booking are shown, with the total and the 50% downpayment.
+3. **Reserve (`/book`)**: name and mobile number. The car is held for *hold hours* (default 3).
+4. **Booking page (`/booking/OZR-XXXXXX?t=…`)**: pay by GCash or Maya (number, QR, copy buttons), then upload the proof screenshot. The status goes Reserved → Paid → Confirmed.
+5. **Track (`/track`)**: reference plus mobile number reopens the booking.
 
+## Admin (`/admin`)
+Sign in with Google (Supabase OAuth). Only users listed in `car_rental.admins` get access.
+- **Dashboard**: payments to verify, upcoming trips, pickups and returns today, value for the month.
+- **Bookings**: filter and search, view the proof, then confirm, reject (with a reason the customer sees), cancel, or mark completed.
+- **Fleet**: cars (photo, type, daily rate, seats, plate, active) and car types.
+- **Places**: destinations and their minimum rental days.
+- **Settings**: GCash/Maya name, number and QR, downpayment %, hold hours, contact number.
+
+## Minimum days (seeded, editable in Places)
+| Days | Destinations |
+|---|---|
+| 1 | Within Ozamiz City, Tangub, Clarin, Oroquieta |
+| 2 | Iligan City, Pagadian City, Sapang Dalaga |
+| 4 | Davao Region, General Santos Region, Surigao |
+
+## Database
+Everything lives in the `car_rental` schema (`supabase/migrations/0001_car_rental.sql`).
+- An exclusion constraint makes double-booking a car impossible, even under concurrent requests.
+- Customers never read tables directly. They go through `SECURITY DEFINER` RPCs gated by a per-booking secret token.
+- Storage: `car-rental-public` (car photos, QR codes) and `car-rental-proofs` (private; only admins can read).
+- `pg_cron` expires unpaid holds every 10 minutes.
+
+One-time project setup (already done on `lvcbmopdstvupjpytjbb`):
+- Add `car_rental` to the API's exposed schemas.
+- Insert admin users: `insert into car_rental.admins (user_id) select id from auth.users where email = '…';`
+
+## Run
 ```bash
+cp .env.example .env.local   # fill in URL + publishable key
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Deploy (Vercel)
+Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in the Vercel project, then `vercel --prod`.

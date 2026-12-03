@@ -1,69 +1,159 @@
-import Image from "next/image";
+import Link from "next/link";
+import { CalendarCheck2, CarFront, ChevronRight, Clock3, MapPinned, Phone, Search, ShieldCheck, Upload, Users, Wallet } from "lucide-react";
 
-export default function Home() {
+import { Logo } from "@/components/brand/logo";
+import { TripForm } from "@/components/booking/trip-form";
+import { CarArt } from "@/components/ui/car-art";
+import { Screen, SectionTitle } from "@/components/ui/screen";
+import { card, heroPill } from "@/components/ui/styles";
+import { getDestinations, getFleetSummary, getSettings } from "@/lib/data";
+import { cn, peso, todayPH } from "@/lib/utils";
+
+export const dynamic = "force-dynamic";
+
+export default async function HomePage({ searchParams }: PageProps<"/">) {
+  const sp = await searchParams;
+  const initial = {
+    dest: typeof sp.dest === "string" ? sp.dest : undefined,
+    from: typeof sp.from === "string" ? sp.from : undefined,
+    to: typeof sp.to === "string" ? sp.to : undefined,
+    time: typeof sp.time === "string" ? sp.time : undefined,
+  };
+  const [destinations, fleet, settings] = await Promise.all([getDestinations(), getFleetSummary(), getSettings()]);
+  const today = todayPH();
+  const pct = Number(settings?.downpayment_percent ?? 50);
+
+  const rules = [...new Set(destinations.map((d) => d.min_days))]
+    .sort((a, b) => a - b)
+    .filter((n) => n > 1)
+    .map((n) => ({ n, places: destinations.filter((d) => d.min_days === n).map((d) => d.name) }));
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <Screen
+      wide
+      hero={
+        <>
+          <div className="flex h-16 items-center gap-3">
+            <div className="min-w-0 flex-1">
+              <Logo name={settings?.business_name} />
+            </div>
+            <Link href="/track" className={heroPill}>
+              <Search className="size-4" />
+              <span>Track</span>
+            </Link>
+          </div>
+          <div className="mt-6 md:mt-10">
+            <p className="text-sm font-medium text-blue-100">Rent a car from Ozamiz City</p>
+            <h1 className="mt-1 text-[1.9rem] font-bold leading-[1.15] tracking-tight md:text-5xl">
+              Where are you
+              <br className="md:hidden" /> headed next?
+            </h1>
+            <p className="mt-3 max-w-md text-[0.95rem] text-blue-100/90">
+              Pick your dates and destination. We&apos;ll show the cars that are free — reserve with {pct}% down via GCash or Maya.
+            </p>
+          </div>
+          <div className="mt-5 flex gap-2 overflow-x-auto pb-1 text-xs font-medium text-blue-50 [scrollbar-width:none]">
+            <Chip icon={ShieldCheck}>Verified fleet</Chip>
+            <Chip icon={Wallet}>{pct}% downpayment</Chip>
+            <Chip icon={Clock3}>Confirmed same day</Chip>
+          </div>
+        </>
+      }
+    >
+      <div className="grid gap-4 md:grid-cols-[1.05fr_1fr] md:items-start md:gap-6">
+        <div className="space-y-4 md:sticky md:top-6">
+          <TripForm destinations={destinations} today={today} initial={initial} />
+
+          {rules.length > 0 && (
+            <div className={cn(card, "p-4")}>
+              <p className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                <MapPinned className="size-4 text-blue-600" />
+                Minimum rental by destination
+              </p>
+              <ul className="mt-3 space-y-2.5">
+                <li className="flex gap-3 text-sm">
+                  <span className="mt-0.5 h-6 shrink-0 rounded-full bg-emerald-50 px-2 text-xs font-semibold leading-6 text-emerald-700 ring-1 ring-emerald-200">1 day</span>
+                  <span className="text-slate-600">Ozamiz City and nearby towns</span>
+                </li>
+                {rules.map((r) => (
+                  <li key={r.n} className="flex gap-3 text-sm">
+                    <span className="mt-0.5 h-6 shrink-0 rounded-full bg-amber-50 px-2 text-xs font-semibold leading-6 text-amber-700 ring-1 ring-amber-200">{r.n} days</span>
+                    <span className="text-slate-600">{r.places.join(", ")}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+
+        <div className="space-y-4">
+          <SectionTitle>How booking works</SectionTitle>
+          <ol className={cn(card, "divide-y divide-slate-100")}>
+            {[
+              { icon: CalendarCheck2, title: "Choose trip & dates", text: "Destination, pickup and return." },
+              { icon: CarFront, title: "Pick an available car", text: "Only cars free on your dates are shown." },
+              { icon: Upload, title: `Pay ${pct}% & upload proof`, text: "GCash or Maya. We confirm your booking." },
+            ].map((s, i) => (
+              <li key={s.title} className="flex items-center gap-4 p-4">
+                <span className="relative grid size-12 shrink-0 place-items-center rounded-2xl bg-blue-50 text-blue-700">
+                  <s.icon className="size-6" />
+                  <span className="absolute -right-1 -top-1 grid size-5 place-items-center rounded-full bg-blue-600 text-[0.65rem] font-bold text-white ring-2 ring-white">{i + 1}</span>
+                </span>
+                <span className="min-w-0">
+                  <span className="block font-semibold text-slate-900">{s.title}</span>
+                  <span className="block text-sm text-slate-500">{s.text}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+
+          <SectionTitle>Our fleet</SectionTitle>
+          <div className="grid grid-cols-2 gap-3">
+            {fleet.map((t) => (
+              <div key={t.name} className={cn(card, "overflow-hidden")}>
+                <CarArt type={t.name} imageUrl={t.image} name={t.name} className="aspect-[16/10]" sizes="(min-width: 768px) 240px, 50vw" />
+                <div className="p-3">
+                  <p className="font-semibold text-slate-900">{t.name}</p>
+                  <p className="flex items-center gap-1 text-xs text-slate-500">
+                    <Users className="size-3.5" /> Up to {t.seats} · {t.count} {t.count === 1 ? "unit" : "units"}
+                  </p>
+                  <p className="mt-1.5 text-sm">
+                    <span className="text-slate-500">from </span>
+                    <span className="money font-bold text-blue-700">{peso(t.from)}</span>
+                    <span className="text-slate-500">/day</span>
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <Link href="/track" className={cn(card, "flex min-h-[5rem] items-center gap-4 p-4 transition-transform active:scale-[0.98]")}>
+            <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-sky-500 text-white shadow-md shadow-sky-900/15">
+              <Search className="size-6" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold text-slate-900">Already booked?</span>
+              <span className="block text-sm text-slate-500">Track your booking or upload payment</span>
+            </span>
+            <ChevronRight className="size-5 shrink-0 text-slate-400" />
+          </Link>
+
+          {settings?.contact_phone && (
+            <a href={`tel:${settings.contact_phone}`} className="flex items-center justify-center gap-2 py-2 text-sm font-medium text-slate-500 hover:text-blue-700">
+              <Phone className="size-4" /> Questions? Call {settings.contact_phone}
+            </a>
+          )}
         </div>
-      </main>
-    </div>
+      </div>
+    </Screen>
+  );
+}
+
+function Chip({ icon: Icon, children }: { icon: React.ComponentType<{ className?: string }>; children: React.ReactNode }) {
+  return (
+    <span className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-white/10 px-3 ring-1 ring-white/20">
+      <Icon className="size-3.5" />
+      {children}
+    </span>
   );
 }

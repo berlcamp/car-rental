@@ -1,0 +1,162 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { adminOrThrow } from "@/lib/admin";
+import { createClient } from "@/lib/supabase/server";
+import type { BookingStatus } from "@/lib/types";
+
+export type FormState = { error?: string; ok?: boolean };
+
+const s = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
+
+// ------------------------------------------------------------------ auth ---
+export async function signOut() {
+  const supabase = await createClient();
+  await supabase.auth.signOut();
+  redirect("/admin/login");
+}
+
+// -------------------------------------------------------------- bookings ---
+const ALLOWED: Record<string, BookingStatus[]> = {
+  confirmed: ["awaiting_payment", "for_verification", "rejected"],
+  rejected: ["for_verification"],
+  cancelled: ["awaiting_payment", "for_verification", "confirmed", "rejected"],
+  completed: ["confirmed"],
+};
+
+export async function setBookingStatus(_p: FormState, form: FormData): Promise<FormState> {
+  const { supabase, user } = await adminOrThrow();
+  const id = s(form, "id");
+  const status = s(form, "status") as BookingStatus;
+  const notes = s(form, "notes");
+  const from = ALLOWED[status];
+  if (!from) return { error: "Unknown action." };
+  if (status === "rejected" && !notes) return { error: "Tell the customer why, so they can fix it." };
+
+  const patch: Record<string, unknown> = { status, reviewed_by: user.id, reviewed_at: new Date().toISOString() };
+  if (notes || status === "rejected") patch.admin_notes = notes || null;
+
+  const { data, error } = await supabase.from("bookings").update(patch).eq("id", id).in("status", from).select("id");
+  if (error) {
+    return { error: error.code === "23P01" ? "These dates now overlap another booking for this car." : error.message };
+  }
+  if (!data?.length) return { error: "This booking changed in the meantime. Refresh and try again." };
+
+  revalidatePath("/admin", "layout");
+  return { ok: true };
+}
+
+export async function saveBookingNotes(_p: FormState, form: FormData): Promise<FormState> {
+  const { supabase } = await adminOrThrow();
+  const { error } = await supabase.from("bookings").update({ admin_notes: s(form, "notes") || null }).eq("id", s(form, "id"));
+  if (error) return { error: error.message };
+  revalidatePath("/admin", "layout");
+  return { ok: true };
+}
+
+// ------------------------------------------------------------------ cars ---
+export async function saveCar(_p: FormState, form: FormData): Promise<FormState> {
+  const { supabase } = await adminOrThrow();
+  const id = s(form, "id");
+  const rate = Number(s(form, "daily_rate"));
+  const seats = Number(s(form, "seats"));
+  const year = s(form, "year") ? Number(s(form, "year")) : null;
+  if (!s(form, "name")) return { error: "Name is required." };
+  if (!s(form, "car_type_id")) return { error: "Choose a car type." };
+  if (!(rate > 0)) return { error: "Daily rate must be more than zero." };
+  if (!(seats >= 1)) return { error: "Seats must be at least 1." };
+
+  const row = {
+    name: s(form, "name"),
+    car_type_id: s(form, "car_type_id"),
+    year,
+    plate_no: s(form, "plate_no") || null,
+    seats,
+    transmission: s(form, "transmission") || "automatic",
+    fuel: s(form, "fuel") || "gasoline",
+    daily_rate: rate,
+    image_url: s(form, "image_url") || null,
+    features: s(form, "features").split(",").map((x) => x.trim()).filter(Boolean),
+    is_active: form.get("is_active") === "on",
+  };
+
+  const { error } = id ? await supabase.from("cars").update(row).eq("id", id) : await supabase.from("cars").insert(row);
+  if (error) return { error: error.code === "23505" ? "Another car already has that plate number." : error.message };
+
+  revalidatePath("/", "layout");
+  redirect("/admin/cars");
+}
+
+export async function saveCarType(_p: FormState, form: FormData): Promise<FormState> {
+  const { supabase } = await adminOrThrow();
+  const id = s(form, "id");
+  const row = { name: s(form, "name"), description: s(form, "description") || null, sort_order: Number(s(form, "sort_order") || 0) };
+  if (!row.name) return { error: "Name is required." };
+  const { error } = id ? await supabase.from("car_types").update(row).eq("id", id) : await supabase.from("car_types").insert(row);
+  if (error) return { error: error.code === "23505" ? "That type already exists." : error.message };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+// ---------------------------------------------------------- destinations ---
+export async function saveDestination(_p: FormState, form: FormData): Promise<FormState> {
+  const { supabase } = await adminOrThrow();
+  const id = s(form, "id");
+  const row = {
+    name: s(form, "name"),
+    area: s(form, "area"),
+    min_days: Number(s(form, "min_days") || 1),
+    sort_order: Number(s(form, "sort_order") || 0),
+    is_active: form.get("is_active") === "on",
+  };
+  if (!row.name) return { error: "Name is required." };
+  if (!(row.min_days >= 1)) return { error: "Minimum days must be at least 1." };
+  const { error } = id ? await supabase.from("destinations").update(row).eq("id", id) : await supabase.from("destinations").insert(row);
+  if (error) return { error: error.code === "23505" ? "That destination already exists." : error.message };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+export async function deleteDestination(_p: FormState, form: FormData): Promise<FormState> {
+  const { supabase } = await adminOrThrow();
+  const { error } = await supabase.from("destinations").delete().eq("id", s(form, "id"));
+  if (error) return { error: error.message };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+// -------------------------------------------------------------- settings ---
+export async function saveSettings(_p: FormState, form: FormData): Promise<FormState> {
+  const { supabase } = await adminOrThrow();
+  const pct = Number(s(form, "downpayment_percent"));
+  const hold = Number(s(form, "hold_hours"));
+  if (!(pct > 0 && pct <= 100)) return { error: "Downpayment must be between 1 and 100%." };
+  if (!(hold >= 1 && hold <= 72)) return { error: "Hold time must be 1–72 hours." };
+  const gcashOn = form.get("gcash_enabled") === "on";
+  const mayaOn = form.get("maya_enabled") === "on";
+  if (gcashOn && !s(form, "gcash_number")) return { error: "Enter the GCash number, or turn GCash off." };
+  if (mayaOn && !s(form, "maya_number")) return { error: "Enter the Maya number, or turn Maya off." };
+
+  const { error } = await supabase
+    .from("payment_settings")
+    .update({
+      business_name: s(form, "business_name") || "Ozamiz Car Rental",
+      contact_phone: s(form, "contact_phone") || null,
+      downpayment_percent: pct,
+      hold_hours: hold,
+      gcash_enabled: gcashOn,
+      gcash_name: s(form, "gcash_name") || null,
+      gcash_number: s(form, "gcash_number") || null,
+      gcash_qr_url: s(form, "gcash_qr_url") || null,
+      maya_enabled: mayaOn,
+      maya_name: s(form, "maya_name") || null,
+      maya_number: s(form, "maya_number") || null,
+      maya_qr_url: s(form, "maya_qr_url") || null,
+      instructions: s(form, "instructions") || null,
+    })
+    .eq("id", 1);
+  if (error) return { error: error.message };
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
