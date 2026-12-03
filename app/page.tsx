@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarCheck2, CarFront, ChevronRight, Clock3, MapPinned, Phone, Search, ShieldCheck, Upload, Users, Wallet } from "lucide-react";
+import { CalendarCheck2, CarFront, ChevronRight, Clock3, LogIn, MapPinned, Phone, Search, ShieldCheck, Upload, Users, Wallet } from "lucide-react";
 
 import { Logo } from "@/components/brand/logo";
 import { TripForm } from "@/components/booking/trip-form";
@@ -40,6 +40,11 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
             <Link href="/track" className={heroPill}>
               <Search className="size-4" />
               <span>Track</span>
+            </Link>
+            {/* /admin sends signed-in admins to the dashboard, everyone else to sign-in. */}
+            <Link href="/admin" className={cn(heroPill, "px-3 sm:px-4")} aria-label="Log in" title="Admin log in">
+              <LogIn className="size-4" />
+              <span className="hidden sm:inline">Log in</span>
             </Link>
           </div>
           <div className="mt-6 md:mt-10">
