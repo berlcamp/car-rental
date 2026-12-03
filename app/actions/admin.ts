@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { adminOrThrow } from "@/lib/admin";
 import { createClient } from "@/lib/supabase/server";
 import type { BookingStatus } from "@/lib/types";
+import { daysBetween } from "@/lib/utils";
 
 export type FormState = { error?: string; ok?: boolean };
 
@@ -44,6 +45,53 @@ export async function setBookingStatus(_p: FormState, form: FormData): Promise<F
   if (!data?.length) return { error: "This booking changed in the meantime. Refresh and try again." };
 
   revalidatePath("/admin", "layout");
+  return { ok: true };
+}
+
+/**
+ * Extend a confirmed booking to a later return date (the customer called).
+ * Price follows the booking's own daily rate; the downpayment already paid
+ * stays as is, so the extra days go onto the balance due at pickup. The
+ * bookings_no_overlap constraint refuses dates another booking holds.
+ */
+export async function extendBooking(_p: FormState, form: FormData): Promise<FormState> {
+  const { supabase, user } = await adminOrThrow();
+  const id = s(form, "id");
+  const newEnd = s(form, "end_date");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(newEnd)) return { error: "Pick the new return date." };
+
+  const { data: b, error: readError } = await supabase
+    .from("bookings")
+    .select("start_date, end_date, daily_rate, status")
+    .eq("id", id)
+    .maybeSingle();
+  if (readError || !b) return { error: "Booking not found." };
+  if (b.status !== "confirmed") return { error: "Only confirmed bookings can be extended." };
+  if (newEnd <= b.end_date) return { error: "The new return date must be after the current one." };
+
+  const days = daysBetween(b.start_date, newEnd);
+  if (days > 60) return { error: "Bookings can run up to 60 days." };
+
+  const { data, error } = await supabase
+    .from("bookings")
+    .update({
+      end_date: newEnd,
+      days,
+      total_amount: Number(b.daily_rate) * days,
+      reviewed_by: user.id,
+      reviewed_at: new Date().toISOString(),
+    })
+    .eq("id", id)
+    .eq("status", "confirmed")
+    .eq("end_date", b.end_date) // someone else changed it meanwhile -> no rows
+    .select("id");
+  if (error) {
+    return { error: error.code === "23P01" ? "This car is booked by someone else on those dates. Pick an earlier return date." : error.message };
+  }
+  if (!data?.length) return { error: "This booking changed in the meantime. Refresh and try again." };
+
+  revalidatePath("/admin", "layout");
+  revalidatePath("/booking/[reference]", "page");
   return { ok: true };
 }
 

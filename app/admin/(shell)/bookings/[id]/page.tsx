@@ -6,6 +6,7 @@ import { format } from "date-fns";
 import { AdminScreen } from "@/components/admin/admin-screen";
 import { BOOKING_SELECT } from "@/components/admin/booking-row";
 import { BookingActions } from "@/components/admin/booking-actions";
+import { ExtendBooking } from "@/components/admin/extend-booking";
 import { CarArt } from "@/components/ui/car-art";
 import { SectionTitle } from "@/components/ui/screen";
 import { StatusBadge } from "@/components/ui/status-badge";
@@ -28,6 +29,22 @@ export default async function AdminBookingPage({ params }: PageProps<"/admin/boo
     proofUrl = signed?.signedUrl ?? null;
   }
   const isPdf = b.proof_path?.toLowerCase().endsWith(".pdf");
+
+  // The car's next booking caps how far this one can be extended.
+  let nextPickup: string | null = null;
+  if (b.status === "confirmed") {
+    const { data: next } = await supabase
+      .from("bookings")
+      .select("start_date")
+      .eq("car_id", b.car_id)
+      .neq("id", b.id)
+      .in("status", ["awaiting_payment", "for_verification", "confirmed"])
+      .gte("start_date", b.end_date)
+      .order("start_date")
+      .limit(1)
+      .maybeSingle();
+    nextPickup = next?.start_date ?? null;
+  }
   const balance = Number(b.total_amount) - Number(b.downpayment_amount);
   const digits = b.customer_phone.replace(/[^\d+]/g, "");
 
@@ -133,6 +150,18 @@ export default async function AdminBookingPage({ params }: PageProps<"/admin/boo
               <div className="flex justify-between"><dt className="text-slate-500">Downpayment ({Number(b.downpayment_percent)}%)</dt><dd className="money font-semibold">{peso(b.downpayment_amount)}</dd></div>
               <div className="flex justify-between"><dt className="font-semibold">Balance on pickup</dt><dd className="money font-bold">{peso(balance)}</dd></div>
             </dl>
+            {b.status === "confirmed" && (
+              <div className="border-t border-slate-100 p-3">
+                <ExtendBooking
+                  id={b.id}
+                  startDate={b.start_date}
+                  endDate={b.end_date}
+                  dailyRate={Number(b.daily_rate)}
+                  downpayment={Number(b.downpayment_amount)}
+                  latestEnd={nextPickup}
+                />
+              </div>
+            )}
           </div>
 
           {b.admin_notes && (
