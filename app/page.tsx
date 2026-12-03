@@ -78,7 +78,10 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
                 {rules.map((r) => (
                   <li key={r.n} className="flex gap-3 text-sm">
                     <span className="mt-0.5 h-6 shrink-0 rounded-full bg-amber-50 px-2 text-xs font-semibold leading-6 text-amber-700 ring-1 ring-amber-200">{r.n} days</span>
-                    <span className="text-slate-600">{r.places.join(", ")}</span>
+                    <span className="text-slate-600">
+                      {r.places.slice(0, 4).join(", ")}
+                      {r.places.length > 4 && ` and ${r.places.length - 4} more`}
+                    </span>
                   </li>
                 ))}
               </ul>

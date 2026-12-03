@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Form from "next/form";
-import { ArrowRight, CalendarDays, Check, ChevronDown, Clock, MapPin, Navigation } from "lucide-react";
+import { ArrowRight, CalendarDays, Check, ChevronDown, Clock, MapPin, Navigation, Search } from "lucide-react";
 
 import { Sheet } from "@/components/ui/sheet";
 import { button, card } from "@/components/ui/styles";
@@ -53,16 +53,22 @@ export function TripForm({
   const tooShort = days < minDays;
   const valid = Boolean(dest) && days >= 1 && !tooShort;
 
+  const [query, setQuery] = useState("");
   const groups = useMemo(() => {
+    const q = normalize(query);
     const g = new Map<number, Destination[]>();
-    for (const d of destinations) g.set(d.min_days, [...(g.get(d.min_days) ?? []), d]);
+    for (const d of destinations) {
+      if (q && !normalize(`${d.name} ${d.area}`).includes(q)) continue;
+      g.set(d.min_days, [...(g.get(d.min_days) ?? []), d]);
+    }
     return [...g.entries()].sort((a, b) => a[0] - b[0]);
-  }, [destinations]);
+  }, [destinations, query]);
 
   function pickDest(d: Destination) {
     setDestId(d.id);
     if (daysBetween(from, to) < d.min_days) setTo(plusDays(from, d.min_days));
     setPicking(false);
+    setQuery("");
   }
 
   function changeFrom(v: string) {
@@ -159,7 +165,25 @@ export function TripForm({
       </button>
 
       <Sheet open={picking} onClose={() => setPicking(false)} title="Where are you going?">
-        <p className="px-2 pb-3 text-sm text-slate-500">All trips start from Ozamiz City.</p>
+        <div className="sticky top-0 z-10 bg-white px-1 pb-3">
+          <label className="flex h-12 items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-3 focus-within:border-blue-500 focus-within:bg-white focus-within:ring-4 focus-within:ring-blue-500/15">
+            <Search className="size-5 shrink-0 text-slate-400" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search city, town or province"
+              aria-label="Search destinations"
+              className="h-full min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-slate-400"
+            />
+          </label>
+          <p className="px-1 pt-2 text-xs text-slate-500">All trips start from Ozamiz City. Farther places need more rental days.</p>
+        </div>
+        {groups.length === 0 && (
+          <p className="px-3 py-8 text-center text-sm text-slate-500">
+            No place matches &ldquo;{query}&rdquo;. Try the town or province name.
+          </p>
+        )}
         {groups.map(([min, list]) => (
           <div key={min} className="pb-3">
             <p className="px-2 pb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-400">
@@ -200,6 +224,11 @@ export function TripForm({
       </Sheet>
     </Form>
   );
+}
+
+/** Lowercase and accent-free, so "pinan" finds "Piñan". */
+function normalize(s: string) {
+  return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 }
 
 function DateField({

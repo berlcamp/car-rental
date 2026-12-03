@@ -18,11 +18,16 @@ Sign in with Google (Supabase OAuth). Only users listed in `car_rental.admins` g
 - **Settings**: GCash/Maya name, number and QR, downpayment %, hold hours, contact number.
 
 ## Minimum days (seeded, editable in Places)
-| Days | Destinations |
-|---|---|
-| 1 | Within Ozamiz City, Tangub, Clarin, Oroquieta |
-| 2 | Iligan City, Pagadian City, Sapang Dalaga |
-| 4 | Davao Region, General Santos Region, Surigao |
+Every Mindanao city and municipality reachable by road from Ozamiz City (388 places; island towns that need a ferry are left out). Minimum days come from the road distance from Ozamiz (OpenStreetMap via OSRM):
+
+| Road distance | Min days | Examples |
+|---|---|---|
+| up to 100 km | 1 | Oroquieta, Tangub, Iligan, Pagadian, Sapang Dalaga |
+| 101–200 km | 2 | Dipolog, Cagayan de Oro, Cotabato City |
+| 201–350 km | 3 | Malaybalay, Valencia, Kidapawan, Koronadal |
+| over 350 km | 4 | Davao, General Santos, Zamboanga, Butuan, Surigao |
+
+Data: `supabase/migrations/0002_mindanao_destinations.sql` (`sort_order` = road km, so lists read nearest first).
 
 ## Database
 Everything lives in the `car_rental` schema (`supabase/migrations/0001_car_rental.sql`).
