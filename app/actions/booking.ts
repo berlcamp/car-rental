@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { friendlyError } from "@/lib/errors";
+import type { BookingStatus } from "@/lib/types";
 
 export type BookState = { error?: string; fields?: Record<string, string> };
 
@@ -33,18 +34,47 @@ export async function createBooking(_prev: BookState, form: FormData): Promise<B
   redirect(`/booking/${reference}?t=${token}`);
 }
 
-export type TrackState = { error?: string; reference?: string; phone?: string };
+export type TrackMatch = {
+  reference: string;
+  token: string;
+  car: string;
+  start_date: string;
+  end_date: string;
+  status: BookingStatus;
+};
+export type TrackState = { error?: string; query?: string; phone?: string; matches?: TrackMatch[] };
 
+/**
+ * Find a booking by its reference (opens it) or by the mobile number used
+ * (opens it if there's one, otherwise lists that number's bookings).
+ */
 export async function trackBooking(_prev: TrackState, form: FormData): Promise<TrackState> {
-  const reference = String(form.get("reference") ?? "").trim().toUpperCase();
-  const phone = String(form.get("phone") ?? "").trim();
-  if (!reference || phone.replace(/\D/g, "").length < 10) {
-    return { error: "Enter your booking reference and the mobile number you used.", reference, phone };
-  }
+  const query = String(form.get("query") ?? "").trim();
+  const digits = query.replace(/\D/g, "");
+  const looksLikePhone = /^[\d\s()+-]+$/.test(query) && digits.length >= 10;
   const supabase = await createClient();
-  const ref = reference.startsWith("OZR-") ? reference : `OZR-${reference.replace(/^OZR/, "")}`;
-  const { data } = await supabase.rpc("find_booking", { p_reference: ref, p_phone: phone });
-  if (!data) return { error: "We couldn't find a booking with that reference and number.", reference, phone };
+
+  if (looksLikePhone) {
+    const { data } = await supabase.rpc("find_bookings_by_phone", { p_phone: query });
+    const matches = (data ?? []) as TrackMatch[];
+    if (matches.length === 0) return { error: "No bookings were made with that mobile number.", query };
+    if (matches.length === 1) redirect(`/booking/${matches[0].reference}?t=${matches[0].token}`);
+    return { query, phone: maskPhone(digits), matches };
+  }
+
+  const cleaned = query.toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/^OZR/, "");
+  if (cleaned.length !== 6) {
+    return { error: "Enter your booking reference (like OZR-7K2M9Q) or the mobile number you used.", query };
+  }
+  const reference = `OZR-${cleaned}`;
+  const { data } = await supabase.rpc("find_booking_by_reference", { p_reference: reference });
+  if (!data) return { error: `We couldn't find booking ${reference}. Check the code, or search by mobile number.`, query };
   const { token } = data as { token: string };
-  redirect(`/booking/${ref}?t=${token}`);
+  redirect(`/booking/${reference}?t=${token}`);
+}
+
+/** "09171234567" -> "0917 *** 4567" */
+function maskPhone(digits: string) {
+  const local = digits.length > 10 ? "0" + digits.slice(-10) : digits.padStart(11, "0");
+  return `${local.slice(0, 4)} *** ${local.slice(-4)}`;
 }

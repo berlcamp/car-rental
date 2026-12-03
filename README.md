@@ -7,7 +7,7 @@ Booking and reservation system: Next.js 16 (App Router) + Supabase, deployable o
 2. **Available cars (`/cars`)**: only cars with no overlapping booking are shown, with the total and the 50% downpayment.
 3. **Reserve (`/book`)**: name and mobile number. The car is held for *hold hours* (default 3).
 4. **Booking page (`/booking/OZR-XXXXXX?t=…`)**: pay by GCash or Maya (number, QR, copy buttons), then upload the proof screenshot. The status goes Reserved → Paid → Confirmed.
-5. **Track (`/track`)**: reference plus mobile number reopens the booking.
+5. **Track (`/track`)**: the booking reference or the mobile number used reopens the booking. A number with several bookings shows a short list (reference, car, dates, status) to pick from.
 
 ## Admin (`/admin`)
 Sign in with Google (Supabase OAuth). Only users listed in `car_rental.admins` get access.

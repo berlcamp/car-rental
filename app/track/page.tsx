@@ -11,7 +11,7 @@ export default function TrackPage() {
         <>
           <TopBar backHref="/" title="Track booking" />
           <p className="mt-2 text-2xl font-bold tracking-tight">Find your reservation</p>
-          <p className="mt-1 text-sm text-blue-100">Check status, pay the downpayment or re-upload your proof.</p>
+          <p className="mt-1 text-sm text-blue-100">Use your booking reference or the mobile number you booked with.</p>
         </>
       }
     >
