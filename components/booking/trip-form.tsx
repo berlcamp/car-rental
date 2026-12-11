@@ -7,7 +7,7 @@ import { ArrowRight, CalendarDays, Check, ChevronDown, Clock, MapPin, Navigation
 import { Sheet } from "@/components/ui/sheet";
 import { button, card } from "@/components/ui/styles";
 import type { Destination } from "@/lib/types";
-import { cn, daysBetween, fmtDate, plural, plusDays } from "@/lib/utils";
+import { cn, daysBetween, fmtDate, normalize, plural, plusDays } from "@/lib/utils";
 
 export type TripValues = { dest?: string; from?: string; to?: string; time?: string };
 
@@ -224,11 +224,6 @@ export function TripForm({
       </Sheet>
     </Form>
   );
-}
-
-/** Lowercase and accent-free, so "pinan" finds "Piñan". */
-function normalize(s: string) {
-  return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 }
 
 function DateField({

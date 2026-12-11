@@ -64,3 +64,8 @@ export function initials(name: string) {
 export function plural(n: number, word: string) {
   return `${n} ${word}${n === 1 ? "" : "s"}`;
 }
+
+/** Lowercase and accent-free, so "pinan" finds "Piñan". */
+export function normalize(s: string) {
+  return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+}

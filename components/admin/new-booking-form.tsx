@@ -4,8 +4,10 @@ import { startTransition, useActionState, useEffect, useState } from "react";
 import { CalendarPlus, Loader2 } from "lucide-react";
 
 import { addBooking, findAvailableCars, type FormState } from "@/app/actions/admin";
+import { SearchPicker, type PickerOption } from "@/components/admin/search-picker";
 import { useFormToast } from "@/components/admin/use-form-toast";
 import { TIMES } from "@/components/booking/trip-form";
+import { CarArt } from "@/components/ui/car-art";
 import { button, card, input, label, textarea } from "@/components/ui/styles";
 import { SOURCE, STAFF_SOURCES } from "@/lib/source";
 import type { AvailableCar, Destination } from "@/lib/types";
@@ -58,6 +60,26 @@ export function NewBookingForm({
   const total = car ? Number(car.daily_rate) * days : 0;
   const down = Math.round(total * downpaymentPercent) / 100;
 
+  // Nearest first, like the customer's destination list.
+  const destOptions: PickerOption[] = [...destinations]
+    .sort((a, b) => a.min_days - b.min_days)
+    .map((d) => ({
+      id: d.id,
+      title: d.name,
+      subtitle: d.area || undefined,
+      group: d.min_days === 1 ? "Nearby · 1 day minimum" : `${d.min_days} days minimum`,
+    }));
+
+  const carOptions: PickerOption[] = list.map((c) => ({
+    id: c.id,
+    title: c.name,
+    subtitle: `${c.year ? `${c.year} · ` : ""}${c.seats} seats · ${c.transmission === "manual" ? "Manual" : "Automatic"}`,
+    badge: `${peso(c.daily_rate)}/day`,
+    group: c.car_type,
+    keywords: c.fuel,
+    media: <CarArt type={c.car_type} imageUrl={c.image_url} name={c.name} className="aspect-[4/3] w-14 shrink-0 rounded-xl" sizes="56px" />,
+  }));
+
   function pickDest(id: string) {
     setDestId(id);
     const min = destinations.find((d) => d.id === id)?.min_days ?? 1;
@@ -92,14 +114,16 @@ export function NewBookingForm({
 
         <div>
           <label htmlFor="dest" className={label}>Destination</label>
-          <select id="dest" name="dest" required value={destId} onChange={(e) => pickDest(e.target.value)} className={input}>
-            <option value="">Choose destination</option>
-            {destinations.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.name}{d.min_days > 1 ? ` (min ${d.min_days} days)` : ""}
-              </option>
-            ))}
-          </select>
+          <SearchPicker
+            id="dest"
+            name="dest"
+            label="Destination"
+            placeholder="Choose destination"
+            searchPlaceholder="Search city, town or province"
+            options={destOptions}
+            value={destId}
+            onChange={pickDest}
+          />
         </div>
 
         <div className="grid grid-cols-2 gap-3">
@@ -122,14 +146,17 @@ export function NewBookingForm({
 
         <div>
           <label htmlFor="car" className={label}>Car</label>
-          <select id="car" name="car" required disabled={loading || list.length === 0} value={car ? carId : ""} onChange={(e) => setCarId(e.target.value)} className={input}>
-            <option value="">{loading ? "Checking cars…" : list.length ? "Choose a car" : "No cars available"}</option>
-            {list.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}{c.year ? ` ${c.year}` : ""} · {c.seats} seats · {peso(c.daily_rate)}/day
-              </option>
-            ))}
-          </select>
+          <SearchPicker
+            id="car"
+            name="car"
+            label="Car"
+            placeholder={loading ? "Checking cars…" : list.length ? "Choose a car" : "No cars available"}
+            searchPlaceholder="Search model, type or seats"
+            options={carOptions}
+            value={carId}
+            onChange={setCarId}
+            disabled={loading || list.length === 0}
+          />
           <p className={cn("mt-2 text-xs", cars?.error && !loading ? "text-red-600" : "text-slate-500")} aria-live="polite">
             {!loading && cars?.error ? cars.error : `Only cars free for these ${plural(Math.max(days, 0), "day")} are listed.`}
           </p>

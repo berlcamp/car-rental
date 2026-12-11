@@ -6,9 +6,7 @@ import { ChevronDown, Search } from "lucide-react";
 import { DestinationRow } from "@/components/admin/destination-form";
 import { card } from "@/components/ui/styles";
 import type { Destination } from "@/lib/types";
-import { cn } from "@/lib/utils";
-
-const normalize = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+import { cn, normalize } from "@/lib/utils";
 
 /** Every place, grouped by province (nearest province first), with search. */
 export function DestinationList({ destinations }: { destinations: Destination[] }) {
