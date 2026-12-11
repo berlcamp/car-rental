@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarRange, CarFront, LayoutGrid, MapPinned, Settings } from "lucide-react";
+import { CalendarRange, CarFront, ChartColumn, LayoutGrid, MapPinned, Settings } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export const ADMIN_TABS = [
@@ -10,6 +10,7 @@ export const ADMIN_TABS = [
   { href: "/admin/bookings", label: "Bookings", icon: CalendarRange },
   { href: "/admin/cars", label: "Fleet", icon: CarFront },
   { href: "/admin/destinations", label: "Places", icon: MapPinned },
+  { href: "/admin/reports", label: "Reports", icon: ChartColumn },
   { href: "/admin/settings", label: "Settings", icon: Settings },
 ] as const;
 
@@ -25,7 +26,7 @@ export function AdminTabBar({ badge }: { badge?: number }) {
       aria-label="Admin"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/80 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
     >
-      <ul className="mx-auto grid max-w-md grid-cols-5">
+      <ul className="mx-auto grid max-w-md grid-cols-6">
         {ADMIN_TABS.map((t) => {
           const active = isActive(path, t.href);
           return (
@@ -38,7 +39,7 @@ export function AdminTabBar({ badge }: { badge?: number }) {
                   active ? "text-blue-700" : "text-slate-500 hover:text-slate-700",
                 )}
               >
-                <span className={cn("grid h-8 w-14 place-items-center rounded-full transition-colors", active && "bg-blue-50")}>
+                <span className={cn("grid h-8 w-12 place-items-center rounded-full transition-colors", active && "bg-blue-50")}>
                   <t.icon className="size-5" strokeWidth={active ? 2.4 : 2} />
                 </span>
                 {t.label}
