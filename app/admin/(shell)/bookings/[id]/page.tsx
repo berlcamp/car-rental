@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CalendarClock, ExternalLink, FileText, Mail, MapPin, MessageSquare, Phone, StickyNote, User } from "lucide-react";
+import { CalendarClock, ExternalLink, FileText, Mail, MapPin, MessageSquare, Phone, Share2, StickyNote, User } from "lucide-react";
 import { format } from "date-fns";
 
 import { AdminScreen } from "@/components/admin/admin-screen";
@@ -13,6 +13,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { card, outlineButton } from "@/components/ui/styles";
 import { requireAdmin } from "@/lib/admin";
 import { PROOF_BUCKET } from "@/lib/supabase/config";
+import { SOURCE } from "@/lib/source";
 import type { AdminBooking } from "@/lib/types";
 import { cn, fmtDate, fmtTime, peso, plural } from "@/lib/utils";
 
@@ -120,6 +121,7 @@ export default async function AdminBookingPage({ params }: PageProps<"/admin/boo
               <Line icon={User} value={b.customer_name} />
               <Line icon={Phone} value={b.customer_phone} />
               {b.customer_email && <Line icon={Mail} value={b.customer_email} />}
+              <Line icon={Share2} value={`Source: ${SOURCE[b.source]}`} />
               {b.notes && <Line icon={StickyNote} value={b.notes} />}
             </ul>
             <div className="grid grid-cols-2 gap-2 border-t border-slate-100 p-3">

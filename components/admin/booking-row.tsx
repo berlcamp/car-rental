@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { SOURCE } from "@/lib/source";
 import type { AdminBooking } from "@/lib/types";
 import { fmtRange, initials, peso } from "@/lib/utils";
 
@@ -19,8 +20,11 @@ export function BookingRow({ b }: { b: AdminBooking }) {
           <span className="block truncate text-xs text-slate-500">
             {b.cars?.name ?? "—"} · {b.destination_name}
           </span>
-          <span className="mt-1 flex items-center gap-2">
+          <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
             <StatusBadge status={b.status} />
+            <span className="inline-flex h-6 shrink-0 items-center rounded-full bg-slate-100 px-2.5 text-xs font-semibold text-slate-600">
+              {SOURCE[b.source]}
+            </span>
             <span className="truncate text-xs text-slate-500">{fmtRange(b.start_date, b.end_date)}</span>
           </span>
         </span>

@@ -1,11 +1,11 @@
 import Link from "next/link";
 import Form from "next/form";
-import { Inbox, Search } from "lucide-react";
+import { Inbox, Plus, Search } from "lucide-react";
 
 import { AdminScreen } from "@/components/admin/admin-screen";
 import { BOOKING_SELECT, BookingRow } from "@/components/admin/booking-row";
 import { EmptyState } from "@/components/ui/screen";
-import { card } from "@/components/ui/styles";
+import { card, heroPill } from "@/components/ui/styles";
 import { requireAdmin } from "@/lib/admin";
 import { STATUS } from "@/lib/status";
 import type { AdminBooking, BookingStatus } from "@/lib/types";
@@ -31,6 +31,11 @@ export default async function BookingsPage({ searchParams }: PageProps<"/admin/b
   return (
     <AdminScreen
       title="Bookings"
+      action={
+        <Link href="/admin/bookings/new" className={heroPill}>
+          <Plus className="size-4" /> Add booking
+        </Link>
+      }
       hero={
         <Form action="/admin/bookings" className="mt-1">
           {status !== "all" && <input type="hidden" name="status" value={status} />}

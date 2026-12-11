@@ -7,6 +7,8 @@ export type BookingStatus =
   | "expired"
   | "completed";
 
+export type BookingSource = "website" | "walk_in" | "phone" | "facebook";
+
 export type CarType = { id: string; name: string; description: string | null; sort_order: number };
 
 export type Car = {
@@ -110,6 +112,7 @@ export type AdminBooking = {
   notes: string | null;
   payment_method: "gcash" | "maya" | null;
   payment_reference: string | null;
+  source: BookingSource;
   proof_path: string | null;
   proof_uploaded_at: string | null;
   status: BookingStatus;

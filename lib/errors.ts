@@ -13,6 +13,7 @@ export function friendlyError(message: string | undefined | null): string {
     CAR_NOT_FOUND: "That car is no longer available. Please pick another.",
     DESTINATION_NOT_FOUND: "Please choose a destination.",
     CAR_TAKEN: "Someone just booked this car for those dates. Please choose another car.",
+    SOURCE_REQUIRED: "Choose walk-in, phone call or Facebook.",
     METHOD_INVALID: "Please choose GCash or Maya.",
     PROOF_REQUIRED: "Please upload your proof of payment.",
     PROOF_INVALID: "The upload didn't go through. Please try again.",

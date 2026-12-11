@@ -4,8 +4,9 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { adminOrThrow } from "@/lib/admin";
 import { createClient } from "@/lib/supabase/server";
-import type { BookingStatus } from "@/lib/types";
-import { daysBetween } from "@/lib/utils";
+import { friendlyError } from "@/lib/errors";
+import type { AvailableCar, BookingStatus } from "@/lib/types";
+import { daysBetween, isoDate } from "@/lib/utils";
 
 export type FormState = { error?: string; ok?: boolean };
 
@@ -93,6 +94,45 @@ export async function extendBooking(_p: FormState, form: FormData): Promise<Form
   revalidatePath("/admin", "layout");
   revalidatePath("/booking/[reference]", "page");
   return { ok: true };
+}
+
+/** Cars free for the whole stretch, for the "Add booking" form. */
+export async function findAvailableCars(from: string, to: string): Promise<{ cars: AvailableCar[]; error?: string }> {
+  const { supabase } = await adminOrThrow();
+  if (!isoDate(from) || !isoDate(to)) return { cars: [], error: "Choose the pickup and return dates." };
+  const { data, error } = await supabase.rpc("available_cars", { p_start: from, p_end: to });
+  if (error) return { cars: [], error: "Couldn't load the cars. Change a date to try again." };
+  return { cars: (data ?? []) as AvailableCar[] };
+}
+
+/** A booking taken in person, by phone or on Facebook. */
+export async function addBooking(_p: FormState, form: FormData): Promise<FormState> {
+  const { supabase } = await adminOrThrow();
+  const email = s(form, "email");
+  const paid = s(form, "paid");
+  if (!s(form, "car")) return { error: "Choose a car." };
+  if (!s(form, "dest")) return { error: "Choose a destination." };
+  if (!isoDate(s(form, "from")) || !isoDate(s(form, "to"))) return { error: "Choose the pickup and return dates." };
+  if (email && !/^\S+@\S+\.\S+$/.test(email)) return { error: "Please check the email address." };
+  if (paid !== "yes" && paid !== "no") return { error: "Choose whether the downpayment is paid." };
+
+  const { data, error } = await supabase.rpc("admin_create_booking", {
+    p_source: s(form, "source"),
+    p_paid: paid === "yes",
+    p_car_id: s(form, "car"),
+    p_destination_id: s(form, "dest"),
+    p_start: s(form, "from"),
+    p_end: s(form, "to"),
+    p_pickup_time: s(form, "time") || null,
+    p_name: s(form, "name"),
+    p_phone: s(form, "phone"),
+    p_email: email || null,
+    p_notes: s(form, "notes") || null,
+  });
+  if (error || !data) return { error: friendlyError(error?.message) };
+
+  revalidatePath("/admin", "layout");
+  redirect(`/admin/bookings/${data}`);
 }
 
 export async function saveBookingNotes(_p: FormState, form: FormData): Promise<FormState> {

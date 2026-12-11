@@ -11,7 +11,7 @@ import { cn, daysBetween, fmtDate, plural, plusDays } from "@/lib/utils";
 
 export type TripValues = { dest?: string; from?: string; to?: string; time?: string };
 
-const TIMES = Array.from({ length: 27 }, (_, i) => {
+export const TIMES = Array.from({ length: 27 }, (_, i) => {
   const mins = 6 * 60 + i * 30; // 6:00 AM – 7:00 PM
   const h = Math.floor(mins / 60);
   const m = mins % 60;
