@@ -9,7 +9,7 @@ export function Logo({ name = "Ozamiz Car Rental", href = "/" }: { name?: string
       </span>
       <span className="min-w-0 leading-tight">
         <span className="block truncate text-[0.95rem] font-bold tracking-tight">{name}</span>
-        <span className="block text-[0.7rem] font-medium text-blue-100">Self-drive · Ozamiz</span>
+        <span className="block truncate text-[0.7rem] font-medium text-blue-100">Self-drive · Ozamiz</span>
       </span>
     </Link>
   );

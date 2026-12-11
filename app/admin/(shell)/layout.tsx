@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ShieldX } from "lucide-react";
+import { LogOut, ShieldX } from "lucide-react";
 import { signOut } from "@/app/actions/admin";
 import { AdminTabBar } from "@/components/admin/nav";
 import { EmptyState, Screen, TopBar } from "@/components/ui/screen";
@@ -20,7 +20,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
           title="No admin access"
           action={
             <form action={signOut}>
-              <button className={buttonSm}>Sign out</button>
+              <button className={buttonSm}><LogOut className="size-4" /> Logout</button>
             </form>
           }
         >

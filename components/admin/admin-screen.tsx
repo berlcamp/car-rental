@@ -3,8 +3,9 @@ import { LogOut } from "lucide-react";
 import { signOut } from "@/app/actions/admin";
 import { AdminPills } from "@/components/admin/nav";
 import { TopBar } from "@/components/ui/screen";
-import { heroIconButton } from "@/components/ui/styles";
+import { heroPill } from "@/components/ui/styles";
 import { pendingCount } from "@/lib/admin";
+import { cn } from "@/lib/utils";
 
 /**
  * Admin screens wear the customer look — blue hero, pale sheet — with nav in
@@ -33,8 +34,8 @@ export function AdminScreen({
               <PillsWithBadge />
             </Suspense>
             <form action={signOut}>
-              <button type="submit" aria-label="Sign out" className={heroIconButton}>
-                <LogOut className="size-5" />
+              <button type="submit" className={cn(heroPill, "shrink-0 px-3")}>
+                <LogOut className="size-4" /> Logout
               </button>
             </form>
           </div>
@@ -45,8 +46,8 @@ export function AdminScreen({
               <div className="flex items-center gap-2">
                 {action}
                 <form action={signOut} className="md:hidden">
-                  <button type="submit" aria-label="Sign out" className={heroIconButton}>
-                    <LogOut className="size-5" />
+                  <button type="submit" className={cn(heroPill, "shrink-0 px-3")}>
+                    <LogOut className="size-4" /> Logout
                   </button>
                 </form>
               </div>

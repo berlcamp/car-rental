@@ -27,7 +27,7 @@ export function AdminScreenSkeleton({
           <div className="hidden h-14 items-center justify-between gap-4 md:flex">
             <p className="text-sm font-bold tracking-tight">Admin · Ozamiz Car Rental</p>
             <AdminPills />
-            <span className="size-11" />
+            <span className="h-11 w-24" />
           </div>
           <div className="flex h-14 items-center gap-1">
             {backHref && (

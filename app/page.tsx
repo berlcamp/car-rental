@@ -33,18 +33,18 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
       wide
       hero={
         <>
-          <div className="flex h-16 items-center gap-3">
+          <div className="flex h-16 items-center gap-2 sm:gap-3">
             <div className="min-w-0 flex-1">
               <Logo name={settings?.business_name} />
             </div>
-            <Link href="/track" className={heroPill}>
-              <Search className="size-4" />
+            <Link href="/track" className={cn(heroPill, "shrink-0 px-2.5 sm:px-4")}>
+              <Search className="hidden size-4 sm:block" />
               <span>Track</span>
             </Link>
             {/* /admin sends signed-in admins to the dashboard, everyone else to sign-in. */}
-            <Link href="/admin" className={cn(heroPill, "px-3 sm:px-4")} aria-label="Log in" title="Admin log in">
+            <Link href="/admin" className={cn(heroPill, "shrink-0 px-2.5 sm:px-4")} title="Admin login">
               <LogIn className="size-4" />
-              <span className="hidden sm:inline">Log in</span>
+              <span>Login</span>
             </Link>
           </div>
           <div className="mt-6 md:mt-10">
