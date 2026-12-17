@@ -5,7 +5,7 @@ import { Logo } from "@/components/brand/logo";
 import { TripForm } from "@/components/booking/trip-form";
 import { CarArt } from "@/components/ui/car-art";
 import { Screen, SectionTitle } from "@/components/ui/screen";
-import { card, heroPill } from "@/components/ui/styles";
+import { card } from "@/components/ui/styles";
 import { getDestinations, getFleetSummary, getSettings } from "@/lib/data";
 import { cn, peso, todayPH } from "@/lib/utils";
 
@@ -37,10 +37,6 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
             <div className="min-w-0 flex-1">
               <Logo name={settings?.business_name} />
             </div>
-            <Link href="/track" className={cn(heroPill, "shrink-0 px-2.5 sm:px-4")}>
-              <Search className="hidden size-4 sm:block" />
-              <span>Track</span>
-            </Link>
           </div>
           <div className="mt-6 md:mt-10">
             <p className="text-sm font-medium text-blue-100">Rent a car from Ozamiz City</p>
