@@ -41,11 +41,6 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
               <Search className="hidden size-4 sm:block" />
               <span>Track</span>
             </Link>
-            {/* /admin sends signed-in admins to the dashboard, everyone else to sign-in. */}
-            <Link href="/admin" className={cn(heroPill, "shrink-0 px-2.5 sm:px-4")} title="Admin login">
-              <LogIn className="size-4" />
-              <span>Login</span>
-            </Link>
           </div>
           <div className="mt-6 md:mt-10">
             <p className="text-sm font-medium text-blue-100">Rent a car from Ozamiz City</p>
@@ -153,6 +148,14 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
           )}
         </div>
       </div>
+
+      <footer className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-5 text-sm text-slate-500">
+        <p>© {new Date().getFullYear()} {settings?.business_name || "Ozamiz Car Rental"}</p>
+        {/* /admin sends signed-in admins to the dashboard, everyone else to sign-in. */}
+        <Link href="/admin" className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 font-medium hover:bg-slate-100 hover:text-blue-700">
+          <LogIn className="size-4" /> Login
+        </Link>
+      </footer>
     </Screen>
   );
 }
